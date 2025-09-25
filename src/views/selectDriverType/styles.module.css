@@ -1,0 +1,295 @@
+/* Estilos para la página de selección de vehículos */
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  background-color: #f8f9fa;
+  min-height: 100vh;
+}
+
+.header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 30px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.headerContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.logoSection {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.logo {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.titleSection h1 {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 600;
+}
+
+.titleSection p {
+  margin: 5px 0 0 0;
+  opacity: 0.9;
+  font-size: 0.95rem;
+}
+
+.connectionStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.statusOnline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #4ade80;
+}
+
+.statusOffline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #f87171;
+}
+
+.welcomeSection {
+  background: white;
+  padding: 40px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.welcomeTitle {
+  color: #2c3e50;
+  font-size: 1.8rem;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+.welcomeSubtitle {
+  color: #6c757d;
+  font-size: 1.1rem;
+  margin-bottom: 30px;
+}
+
+.vehicleOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.vehicleCard {
+  background: white;
+  border: 2px solid #e9ecef;
+  border-radius: 12px;
+  padding: 20px 15px;
+  text-align: center;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.vehicleCard:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  border-color: #667eea;
+}
+
+.vehicleCard.primary {
+  border-color: #007bff;
+}
+
+.vehicleCard.primary:hover {
+  border-color: #0056b3;
+  background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+  color: white;
+}
+
+.vehicleCard.success {
+  border-color: #28a745;
+}
+
+.vehicleCard.success:hover {
+  border-color: #1e7e34;
+  background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+  color: white;
+}
+
+.vehicleCard.warning {
+  border-color: #ffc107;
+}
+
+.vehicleCard.warning:hover {
+  border-color: #e0a800;
+  background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+  color: white;
+}
+
+.vehicleIcon {
+  font-size: 2.5rem;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.vehicleCard.primary .vehicleIcon {
+  color: #007bff;
+}
+
+.vehicleCard.success .vehicleIcon {
+  color: #28a745;
+}
+
+.vehicleCard.warning .vehicleIcon {
+  color: #ffc107;
+}
+
+.vehicleCard:hover .vehicleIcon {
+  color: white;
+}
+
+.vehicleTitle {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.vehicleSubtitle {
+  font-size: 0.8rem;
+  opacity: 0.8;
+  margin: 3px 0 0 0;
+  line-height: 1.1;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 15px;
+  }
+  
+  .headerContent {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .welcomeSection {
+    padding: 25px 15px;
+  }
+  
+  .welcomeTitle {
+    font-size: 1.4rem;
+  }
+  
+  .welcomeSubtitle {
+    font-size: 1rem;
+  }
+  
+  .vehicleOptions {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  
+  .vehicleCard {
+    padding: 18px 12px;
+    min-height: 120px;
+  }
+  
+  .vehicleIcon {
+    font-size: 2rem;
+    margin-bottom: 8px;
+  }
+  
+  .vehicleTitle {
+    font-size: 0.9rem;
+  }
+  
+  .vehicleSubtitle {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 10px;
+  }
+  
+  .header {
+    padding: 15px;
+    margin-bottom: 20px;
+  }
+  
+  .logo {
+    width: 50px;
+    height: 50px;
+  }
+  
+  .titleSection h1 {
+    font-size: 1.4rem;
+  }
+  
+  .titleSection p {
+    font-size: 0.85rem;
+  }
+  
+  .welcomeSection {
+    padding: 20px 12px;
+    margin-bottom: 20px;
+  }
+  
+  .welcomeTitle {
+    font-size: 1.2rem;
+  }
+  
+  .welcomeSubtitle {
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+  }
+  
+  .vehicleOptions {
+    gap: 10px;
+  }
+  
+  .vehicleCard {
+    padding: 15px 10px;
+    min-height: 100px;
+    border-radius: 8px;
+  }
+  
+  .vehicleIcon {
+    font-size: 1.8rem;
+    margin-bottom: 6px;
+  }
+  
+  .vehicleTitle {
+    font-size: 0.85rem;
+  }
+  
+  .vehicleSubtitle {
+    font-size: 0.7rem;
+    margin: 2px 0 0 0;
+  }
+}
