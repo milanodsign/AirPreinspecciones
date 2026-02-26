@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { IconChevronLeft, IconClearAll, IconSend, IconWifiOff, IconWifi, IconUser, IconCar, IconCamera, IconSettings, IconClipboardCheck } from '@tabler/icons-react';
 import Footer from '../../components/footer';
 import { Modal, Button } from 'react-bootstrap';
+import DisclaimerModal from '../../components/DisclaimerModal/DisclaimerModal';
 
 const MySwal = withReactContent(Swal);
 
@@ -26,7 +27,13 @@ const FormVehicle = () => {
   };
   
   const [formData, setFormData] = useState({
+    // Filtros de validación inicial
+    estadoAnimoOptimo: '',
+    declaracionSinSustancias: false,
+    // Campos del formulario principal
     driverName: '',
+    documentType: '',
+    documentNumber: '',
     licensePlate: '',
     city: '',
     vehicleType: '',
@@ -49,6 +56,8 @@ const FormVehicle = () => {
 
   const [lastRecord, setLastRecord] = useState([]);
   const [showModal, setShowModal] = useState(true);
+  const [showDisclaimerModal, setShowDisclaimerModal] = useState(false);
+  const [evidencePhoto, setEvidencePhoto] = useState(null);
 
   const getLastRecord = async () => {
     try {
@@ -93,6 +102,10 @@ const FormVehicle = () => {
     switch (key) {
       case 'driverName':
         return 'Nombre del Conductor';
+      case 'documentType':
+        return 'Tipo de Documento';
+      case 'documentNumber':
+        return 'Número de Documento';
       case 'licensePlate':
         return 'Placa del Vehículo';
       case 'picMileage':
@@ -132,6 +145,15 @@ const FormVehicle = () => {
 
   const [errors, setErrors] = useState({});
 
+  // Funciones para validar filtros iniciales
+  const areFiltersValid = () => {
+    return formData.estadoAnimoOptimo === 'SI' && formData.declaracionSinSustancias === true;
+  };
+
+  const areFiltersAnswered = () => {
+    return formData.estadoAnimoOptimo !== '' || formData.declaracionSinSustancias === true;
+  };
+
   const navigate = useNavigate();
 
   const handleInput = async (e) => {
@@ -161,10 +183,31 @@ const FormVehicle = () => {
 
   const validateForm = () => {
     const newErrors = {};
+    
+    // Validar filtros primero
+    if (areFiltersAnswered() && !areFiltersValid()) {
+      if (formData.estadoAnimoOptimo !== 'SI') {
+        newErrors.estadoAnimoOptimo = 'Debe seleccionar "SÍ" para continuar.';
+      }
+      if (!formData.declaracionSinSustancias) {
+        newErrors.declaracionSinSustancias = 'Debe aceptar la declaración para continuar.';
+      }
+      return newErrors; // Solo retornar errores de filtros si no son válidos
+    }
+    
+    // Si los filtros no son válidos, no validar el resto del formulario
+    if (areFiltersAnswered() && !areFiltersValid()) {
+      return newErrors;
+    }
+    
     // Campos de archivo que deben ser validados de manera especial
     const fileFields = ['picMileage', 'internalPic', 'gateClosePic', 'picFrontLights', 'picToolBatteryBox', 'picTiresWheels', 'picFuelTank', 'picCoolantTank', 'picOilLevel'];
+    // Excluir filtros de la validación general
+    const excludeFields = ['estadoAnimoOptimo', 'declaracionSinSustancias'];
     
     Object.keys(formData).forEach((key) => {
+      if (excludeFields.includes(key)) return; // Saltar filtros
+      
       if (fileFields.includes(key)) {
         // Para campos de archivo, verificar si es null o undefined
         if (formData[key] === null || formData[key] === undefined) {
@@ -200,6 +243,17 @@ const FormVehicle = () => {
       return;
     }
 
+    // Abrir modal de disclaimer
+    setShowDisclaimerModal(true);
+  };
+
+  const handleDisclaimerAccept = async (photo) => {
+    setEvidencePhoto(photo);
+    await submitFormData(photo);
+  };
+
+  const submitFormData = async (photo) => {
+
     // Verificar si estamos offline
     if (!isOnline) {
       // Guardar en almacenamiento local
@@ -231,6 +285,8 @@ const FormVehicle = () => {
     // NOTA: 'city' y 'vehicleType' NO están en el backend, por eso no se incluyen
     const fieldMapping = {
       driverName: 'driverName',
+      documentType: 'documentType',
+      documentNumber: 'documentNumber',
       licensePlate: 'licensePlate',
       picMileage: 'picMileage',
       mileage: 'mileage',
@@ -246,7 +302,9 @@ const FormVehicle = () => {
       picOilLevel: 'picOilLevel',
       oilLeak: 'oilLeak',
       airLeak: 'airLeak',
-      observations: 'observations'
+      observations: 'observations',
+      estadoAnimoOptimo: 'estadoAnimoOptimo',
+      declaracionSinSustancias: 'declaracionSinSustancias'
     };
     
     // Solo enviamos los campos que están mapeados (que el backend espera)
@@ -256,8 +314,13 @@ const FormVehicle = () => {
       formDataPost.append(backendKey, value);
     });
     
+    // Agregar foto de evidencia
+    if (photo) {
+      formDataPost.append('fotoEvidencia', photo);
+    }
+    
     // Agregar driverID como campo vacío ya que el backend lo requiere
-    formDataPost.append('driverID', '');
+    // formDataPost.append('driverID', '');
 
     MySwal.fire({
       title: 'Estamos Procesando la información',
@@ -352,55 +415,62 @@ const FormVehicle = () => {
       oilLeak: '',
       airLeak: '',
       observations: '',
+      estadoAnimoOptimo: '',
+      declaracionSinSustancias: false,
     });
     setErrors({});
   };
 
-  const renderInput = (label, name, type = 'text', options = null, disabled = false, placeholder = '') => (
-    <div className={`col-md-4 ${styles.inputGroup}`}>
-      <label htmlFor={name} className={styles.inputLabel}>{label}</label>
-      {type === 'file' ? (
-        <div className={styles.fileInputWrapper}>
-          <input 
-            className={`form-control ${styles.enhancedInput}`} 
-            type={type} 
-            name={name} 
-            onChange={handleInput} 
-            disabled={disabled}
-            id={name}
-            style={{ display: 'none' }}
-          />
-          <label htmlFor={name} className={styles.fileInputLabel}>
-            <IconCamera size={20} />
-            {formData[name] ? formData[name].name || 'Archivo seleccionado' : 'Seleccionar archivo'}
-          </label>
-        </div>
-      ) : options ? (
-        <select className={`form-control ${styles.enhancedInput}`} name={name} value={formData[name]} onChange={handleInput} disabled={disabled}>
-          <option value="">Selecciona una opción</option>
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input
-          className={`form-control ${styles.enhancedInput}`}
-          type={type}
-          name={name}
-          value={formData[name]}
-          onChange={handleInput}
-          disabled={disabled}
-          placeholder={placeholder}
-        />
-      )}
-      {errors[name] && <span className={styles.error} dangerouslySetInnerHTML={{ __html: errors[name] }} />}
-    </div>
-  );
-
   const handleLink = () => {
     navigate('/');
+  };
+
+  const renderInput = (label, name, type = 'text', options = null, enabled = true, placeholder = '') => {
+    const isDisabled = !enabled;
+    return (
+      <div className={`col-md-4 ${styles.inputGroup}`}>
+        <label htmlFor={name} className={styles.inputLabel}>{label}</label>
+        {type === 'file' ? (
+          <div className={styles.fileInputWrapper}>
+            <input 
+              className={`form-control ${styles.enhancedInput}`} 
+              type={type} 
+              name={name} 
+              onChange={handleInput} 
+              disabled={isDisabled}
+              id={name}
+              style={{ display: 'none' }}
+              accept="image/*"
+              capture="environment"
+            />
+            <label htmlFor={name} className={`${styles.fileInputLabel} ${isDisabled ? styles.disabled : ''}`}>
+              <IconCamera size={20} />
+              {formData[name] ? formData[name].name || 'Archivo seleccionado' : 'Seleccionar archivo'}
+            </label>
+          </div>
+        ) : options ? (
+          <select className={`form-control ${styles.enhancedInput}`} name={name} value={formData[name]} onChange={handleInput} disabled={isDisabled}>
+            <option value="">Selecciona una opción</option>
+            {options.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            className={`form-control ${styles.enhancedInput}`}
+            type={type}
+            name={name}
+            value={formData[name]}
+            onChange={handleInput}
+            disabled={isDisabled}
+            placeholder={placeholder}
+          />
+        )}
+        {errors[name] && <span className={styles.error} dangerouslySetInnerHTML={{ __html: errors[name] }} />}
+      </div>
+    );
   };
 
   return (
@@ -470,86 +540,147 @@ const FormVehicle = () => {
         </div>
         
         <form onSubmit={handleSubmit}>
+          {/* Sección de Filtros de Validación Inicial */}
+          <div className={`${styles.formSection} ${styles.filterSection}`}>
+            <h3 className={styles.sectionTitle}>
+              <IconClipboardCheck className={styles.sectionIcon} size={24} />
+              Filtros de Validación Inicial
+            </h3>
+            <div className={styles.inputRow}>
+              <div className={styles.inputGroup}>
+                <label className={styles.label}>De acuerdo a su estado de ánimo se encuentra en óptimas condiciones para el manejo del vehículo</label>
+                <select 
+                  className={`form-control ${styles.enhancedInput}`} 
+                  name="estadoAnimoOptimo" 
+                  value={formData.estadoAnimoOptimo} 
+                  onChange={handleInput}
+                >
+                  <option value="">Selecciona una opción</option>
+                  <option value="SI">SÍ</option>
+                  <option value="NO">NO</option>
+                </select>
+                {errors.estadoAnimoOptimo && <span className={styles.error}>{errors.estadoAnimoOptimo}</span>}
+              </div>
+            </div>
+            <div className={styles.inputRow}>
+              <div className={styles.inputGroup}>
+                <label className={styles.checkboxLabel}>
+                  <input
+                    type="checkbox"
+                    name="declaracionSinSustancias"
+                    checked={formData.declaracionSinSustancias}
+                    onChange={(e) => handleInput({ target: { name: 'declaracionSinSustancias', value: e.target.checked } })}
+                    className={styles.checkbox}
+                  />
+                  DECLARO QUE REALIZARÉ MIS FUNCIONES COMO CONDUCTOR DE VEHÍCULO SIN ESTAR BAJO EFECTO DE ALCOHOL Y/O SUSTANCIAS PSICOACTIVAS
+                </label>
+                {errors.declaracionSinSustancias && <span className={styles.error}>{errors.declaracionSinSustancias}</span>}
+              </div>
+            </div>
+            {areFiltersAnswered() && !areFiltersValid() && (
+              <div className={styles.warningMessage}>
+                ⚠️ Debe responder correctamente los filtros de validación para continuar con el formulario.
+              </div>
+            )}
+          </div>
+
           {/* Sección de Información del Conductor */}
-          <div className={styles.formSection}>
+          <div className={`${styles.formSection} ${!areFiltersValid() && areFiltersAnswered() ? styles.disabled : ''}`}>
             <h3 className={styles.sectionTitle}>
               <IconUser className={styles.sectionIcon} size={24} />
               Información del Conductor
             </h3>
+            <div className={styles.fullWidthInput}>
+              {renderInput('Nombre del Conductor', 'driverName', 'text', null, areFiltersValid(), 'Nombre del Conductor')}
+            </div>
             <div className={styles.inputRow}>
-              {renderInput('Nombre del Conductor', 'driverName', 'text', null, false, 'Nombre del Conductor')}
+              {renderInput(
+                'Tipo de Documento',
+                'documentType',
+                'select',
+                [
+                  'Cédula de Ciudadanía',
+                  'Cédula de Extranjería',
+                  'Tarjeta de Identidad',
+                  'Pasaporte',
+                  'Permiso Especial de Permanencia',
+                  'Permiso por Protección Temporal',
+                ],
+                areFiltersValid(),
+              )}
+              {renderInput('Número de Documento', 'documentNumber', 'text', null, areFiltersValid(), 'Número de Documento')}
             </div>
           </div>
 
           {/* Sección de Información del Vehículo */}
-          <div className={styles.formSection}>
+          <div className={`${styles.formSection} ${!areFiltersValid() && areFiltersAnswered() ? styles.disabled : ''}`}>
             <h3 className={styles.sectionTitle}>
               <IconCar className={styles.sectionIcon} size={24} />
               Información del Vehículo
             </h3>
             <div className={styles.inputRow}>
-              {renderInput('Placa del vehículo', 'licensePlate', 'text', null, false, 'abc123')}
-              {renderInput('Ciudad', 'city', 'text', null, false, 'Bogotá')}
+              {renderInput('Placa del vehículo', 'licensePlate', 'text', null, areFiltersValid(), 'abc123')}
+              {renderInput('Ciudad', 'city', 'text', null, areFiltersValid(), 'Bogotá')}
             </div>
             <div className={styles.inputRow}>
-              {renderInput('Kilometraje', 'mileage', 'text', null, false, '000000')}
+              {renderInput('Kilometraje', 'mileage', 'text', null, areFiltersValid(), '000000')}
               {renderInput('Tipo de vehículo', 'vehicleType', 'select', [
                 'CARRY',
                 'NHR',
                 'TURBO',
                 'SENCILLO',
                 'TRACTOCAMION',
-              ])}
+              ], areFiltersValid())}
             </div>
             <div className={styles.inputRow}>
-              {renderInput('Foto de Kilometraje', 'picMileage', 'file')}
+              {renderInput('Foto de Kilometraje', 'picMileage', 'file', null, areFiltersValid())}
             </div>
           </div>
 
           {/* Sección de Inspección Visual */}
-          <div className={styles.formSection}>
+          <div className={`${styles.formSection} ${!areFiltersValid() && areFiltersAnswered() ? styles.disabled : ''}`}>
             <h3 className={styles.sectionTitle}>
               <IconCamera className={styles.sectionIcon} size={24} />
               Inspección Visual
             </h3>
             <div className={styles.inputRow}>
-              {renderInput('Fotos interior de cabina', 'internalPic', 'file')}
-              {renderInput('Foto de puertas cerradas y bloqueadas', 'gateClosePic', 'file')}
-              {renderInput('Estado cierre de puertas', 'statusGateClose', 'select', ['BUENO', 'MALO'])}
+              {renderInput('Fotos interior de cabina', 'internalPic', 'file', null, areFiltersValid())}
+              {renderInput('Foto de puertas cerradas y bloqueadas', 'gateClosePic', 'file', null, areFiltersValid())}
+              {renderInput('Estado cierre de puertas', 'statusGateClose', 'select', ['BUENO', 'MALO'], areFiltersValid())}
             </div>
             <div className={styles.inputRow}>
-              {renderInput('Foto de luces delanteras', 'picFrontLights', 'file')}
-              {renderInput('Foto de caja de herramientas y batería', 'picToolBatteryBox', 'file')}
-              {renderInput('Foto de llantas/rines', 'picTiresWheels', 'file')}
+              {renderInput('Foto de luces delanteras', 'picFrontLights', 'file', null, areFiltersValid())}
+              {renderInput('Foto de caja de herramientas y batería', 'picToolBatteryBox', 'file', null, areFiltersValid())}
+              {renderInput('Foto de llantas/rines', 'picTiresWheels', 'file', null, areFiltersValid())}
             </div>
           </div>
 
           {/* Sección de Inspección Mecánica */}
-          <div className={styles.formSection}>
+          <div className={`${styles.formSection} ${!areFiltersValid() && areFiltersAnswered() ? styles.disabled : ''}`}>
             <h3 className={styles.sectionTitle}>
               <IconSettings className={styles.sectionIcon} size={24} />
               Inspección Mecánica
             </h3>
             <div className={styles.inputRow}>
-              {renderInput('Estado del filtro de aire', 'statusAirFilter', 'select', ['BUENO', 'MALO'])}
-              {renderInput('Foto del tanque de combustible', 'picFuelTank', 'file')}
-              {renderInput('Foto del tanque de refrigerante', 'picCoolantTank', 'file')}
+              {renderInput('Estado del filtro de aire', 'statusAirFilter', 'select', ['BUENO', 'MALO'], areFiltersValid())}
+              {renderInput('Foto del tanque de combustible', 'picFuelTank', 'file', null, areFiltersValid())}
+              {renderInput('Foto del tanque de refrigerante', 'picCoolantTank', 'file', null, areFiltersValid())}
             </div>
             <div className={styles.inputRow}>
-              {renderInput('Foto del nivel de aceite del motor', 'picOilLevel', 'file')}
-              {renderInput('Fuga de Aceite', 'oilLeak', 'select', ['Si', 'No'])}
-              {renderInput('Fuga de Aire', 'airLeak', 'select', ['Si', 'No'])}
+              {renderInput('Foto del nivel de aceite del motor', 'picOilLevel', 'file', null, areFiltersValid())}
+              {renderInput('Fuga de Aceite', 'oilLeak', 'select', ['Si', 'No'], areFiltersValid())}
+              {renderInput('Fuga de Aire', 'airLeak', 'select', ['Si', 'No'], areFiltersValid())}
             </div>
           </div>
 
           {/* Sección de Observaciones */}
-          <div className={styles.formSection}>
+          <div className={`${styles.formSection} ${!areFiltersValid() && areFiltersAnswered() ? styles.disabled : ''}`}>
             <h3 className={styles.sectionTitle}>
               <IconClipboardCheck className={styles.sectionIcon} size={24} />
               Observaciones
             </h3>
             <div className={styles.inputRow}>
-              {renderInput('Observaciones', 'observations')}
+              {renderInput('Observaciones', 'observations', 'text', null, areFiltersValid())}
             </div>
           </div>
 
@@ -568,6 +699,13 @@ const FormVehicle = () => {
         </form>
       </div>
       <Footer />
+      
+      {/* Modal de Disclaimer */}
+      <DisclaimerModal 
+        isOpen={showDisclaimerModal}
+        onClose={() => setShowDisclaimerModal(false)}
+        onAccept={handleDisclaimerAccept}
+      />
     </>
   );
 };
