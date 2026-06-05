@@ -3,7 +3,7 @@ name: Deploy Pre-Inspecciones → VPS
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [master]
 
 jobs:
   deploy:
