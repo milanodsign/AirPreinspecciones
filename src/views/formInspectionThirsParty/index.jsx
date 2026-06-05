@@ -91,20 +91,13 @@ const FormInspectionThirsParty = () => {
     getLastRecord();
   }, []);
 
-  const handleClose = async () => {
-    try {
-      const response = await fetch(`${BASE_URL}/v1/roadSafety/index.php?action=clicks&id=${lastRecord.id}`, {
+  const handleClose = () => {
+    setShowModal(false);
+    if (lastRecord && lastRecord.id) {
+      fetch(`${BASE_URL}/v1/roadSafety/index.php?action=clicks&id=${lastRecord.id}`, {
         method: 'GET',
-      });
-      const result = await response.json();
-      if (response.ok) {
-        console.log(result.message);
-        setShowModal(false);
-      } else {
-        console.error('Error updating click:', result.message);
-      }
-    } catch (error) {
-      console.error('Error:', error);
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => {});
     }
   };
 

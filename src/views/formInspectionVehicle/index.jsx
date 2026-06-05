@@ -81,20 +81,15 @@ const FormVehicle = () => {
     requestNotificationPermission();
   }, []);
 
-  const handleClose = async () => {
-    try {
-      const response = await fetch(`${BASE_URL}/v1/roadSafety/index.php?action=clicks&id=${lastRecord.id}`, {
+  const handleClose = () => {
+    // Cerrar el modal inmediatamente sin esperar la API
+    setShowModal(false);
+    // Registrar el click en segundo plano solo si hay un id válido
+    if (lastRecord && lastRecord.id) {
+      fetch(`${BASE_URL}/v1/roadSafety/index.php?action=clicks&id=${lastRecord.id}`, {
         method: 'GET',
-      });
-      const result = await response.json();
-      if (response.ok) {
-        console.log(result.message);
-        setShowModal(false);
-      } else {
-        console.error('Error updating click:', result.message);
-      }
-    } catch (error) {
-      console.error('Error:', error);
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => {}); // Silenciar errores — no bloquea el cierre
     }
   };
 
@@ -425,10 +420,45 @@ const FormVehicle = () => {
     navigate('/');
   };
 
-  const renderInput = (label, name, type = 'text', options = null, enabled = true, placeholder = '') => {
+  const handleDocLookup = async () => {
+    const docNumber = formData.documentNumber.trim();
+    if (!docNumber) return;
+    try {
+      const response = await fetch(`${BASE_URL}/v1/dispatches/preInspection/getDriverByDoc.php?docNumber=${encodeURIComponent(docNumber)}`);
+      const result = await response.json();
+      if (result.status === 'success') {
+        setFormData((prev) => ({
+          ...prev,
+          driverName: result.data.driverName,
+          documentType: result.data.documentType,
+        }));
+      }
+    } catch (error) {
+      console.error('Error buscando conductor:', error);
+    }
+  };
+
+  const handlePlateLookup = async () => {
+    const plate = formData.licensePlate.trim().toUpperCase();
+    if (!plate) return;
+    try {
+      const response = await fetch(`${BASE_URL}/v1/dispatches/preInspection/getVehicleByPlate.php?plate=${encodeURIComponent(plate)}`);
+      const result = await response.json();
+      if (result.status === 'success' && result.data.vehicleType) {
+        setFormData((prev) => ({
+          ...prev,
+          vehicleType: result.data.vehicleType,
+        }));
+      }
+    } catch (error) {
+      console.error('Error buscando vehículo:', error);
+    }
+  };
+
+  const renderInput = (label, name, type = 'text', options = null, enabled = true, placeholder = '', onBlurFn = null, colSize = '4') => {
     const isDisabled = !enabled;
     return (
-      <div className={`col-md-4 ${styles.inputGroup}`}>
+      <div className={`col-md-${colSize} ${styles.inputGroup}`}>
         <label htmlFor={name} className={styles.inputLabel}>{label}</label>
         {type === 'file' ? (
           <div className={styles.fileInputWrapper}>
@@ -464,6 +494,7 @@ const FormVehicle = () => {
             name={name}
             value={formData[name]}
             onChange={handleInput}
+            onBlur={onBlurFn || undefined}
             disabled={isDisabled}
             placeholder={placeholder}
           />
@@ -590,25 +621,12 @@ const FormVehicle = () => {
               <IconUser className={styles.sectionIcon} size={24} />
               Información del Conductor
             </h3>
-            <div className={styles.fullWidthInput}>
-              {renderInput('Nombre del Conductor', 'driverName', 'text', null, areFiltersValid(), 'Nombre del Conductor')}
+            <div className={styles.inputRow}>
+              {renderInput('Número de Documento', 'documentNumber', 'text', null, areFiltersValid(), 'Número de Documento', handleDocLookup)}
+              {renderInput('Tipo de Documento', 'documentType', 'text', null, false, '')}
             </div>
             <div className={styles.inputRow}>
-              {renderInput(
-                'Tipo de Documento',
-                'documentType',
-                'select',
-                [
-                  'Cédula de Ciudadanía',
-                  'Cédula de Extranjería',
-                  'Tarjeta de Identidad',
-                  'Pasaporte',
-                  'Permiso Especial de Permanencia',
-                  'Permiso por Protección Temporal',
-                ],
-                areFiltersValid(),
-              )}
-              {renderInput('Número de Documento', 'documentNumber', 'text', null, areFiltersValid(), 'Número de Documento')}
+              {renderInput('Nombre del Conductor', 'driverName', 'text', null, false, '', null, '12')}
             </div>
           </div>
 
@@ -619,18 +637,12 @@ const FormVehicle = () => {
               Información del Vehículo
             </h3>
             <div className={styles.inputRow}>
-              {renderInput('Placa del vehículo', 'licensePlate', 'text', null, areFiltersValid(), 'abc123')}
-              {renderInput('Ciudad', 'city', 'text', null, areFiltersValid(), 'Bogotá')}
+              {renderInput('Placa del vehículo', 'licensePlate', 'text', null, areFiltersValid(), 'abc123', handlePlateLookup)}
+              {renderInput('Tipo de vehículo', 'vehicleType', 'text', null, false, '')}
             </div>
             <div className={styles.inputRow}>
-              {renderInput('Kilometraje', 'mileage', 'text', null, areFiltersValid(), '000000')}
-              {renderInput('Tipo de vehículo', 'vehicleType', 'select', [
-                'CARRY',
-                'NHR',
-                'TURBO',
-                'SENCILLO',
-                'TRACTOCAMION',
-              ], areFiltersValid())}
+              {renderInput('Ciudad', 'city', 'text', null, areFiltersValid(), 'Bogotá', null, '6')}
+              {renderInput('Kilometraje', 'mileage', 'text', null, areFiltersValid(), '000000', null, '6')}
             </div>
             <div className={styles.inputRow}>
               {renderInput('Foto de Kilometraje', 'picMileage', 'file', null, areFiltersValid())}
